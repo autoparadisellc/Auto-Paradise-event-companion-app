@@ -1,7 +1,11 @@
 
 const API_URL = "https://script.google.com/macros/s/AKfycbwZtKYooTuZ7n_1NE3SOBNDCnrIINkadIVwiSOROtoeW_FzUKkWZXr4T7jCW7lxWyXZ/exec";
 
-const GROUP_COLORS = ["#ff3548", "#55d6e8", "#e5b45b", "#a68bd7"];
+const GROUP_COLORS = {
+  Green: "#22c55e",
+  Yellow: "#facc15",
+  Blue: "#3b82f6"
+};
 
 let EVENT = {
   name: "Auto Paradise",
@@ -22,20 +26,29 @@ let refreshTimer;
 
 function apiRequest(action) {
   return new Promise((resolve, reject) => {
-    const callback = "apCallback" + Date.now() + Math.floor(Math.random() * 1000);
+    const callback = "apCallback" + Date.now() +
+      Math.floor(Math.random() * 1000);
+
     const script = document.createElement("script");
-    const timeout = setTimeout(() => finish(new Error("Request timed out")), 15000);
+
+    const timeout = setTimeout(
+      () => finish(new Error("Request timed out")),
+      15000
+    );
 
     function finish(error, data) {
       clearTimeout(timeout);
       delete window[callback];
       script.remove();
+
       if (error) reject(error);
       else resolve(data);
     }
 
     window[callback] = data => finish(null, data);
-    script.onerror = () => finish(new Error("Could not contact Google Sheets"));
+
+    script.onerror = () =>
+      finish(new Error("Could not contact Google Sheets"));
 
     script.src = API_URL +
       "?action=" + encodeURIComponent(action) +
@@ -50,8 +63,13 @@ function parseDate(value) {
   if (!value) return null;
 
   const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+
   if (match) {
-    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return new Date(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3])
+    );
   }
 
   const d = new Date(value);
@@ -63,20 +81,35 @@ function parseTime(value, date) {
 
   const text = String(value);
 
-  // Handles times entered as HH:mm or HH:mm:ss.
-  const match = text.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  const match = text.match(
+    /(\d{1,2}):(\d{2})(?::(\d{2}))?/
+  );
 
   if (match) {
     const d = new Date(date);
-    d.setHours(Number(match[1]), Number(match[2]), Number(match[3] || 0), 0);
+
+    d.setHours(
+      Number(match[1]),
+      Number(match[2]),
+      Number(match[3] || 0),
+      0
+    );
+
     return d;
   }
 
-  // Handles a time value returned as an ISO date/time string.
   const parsed = new Date(value);
+
   if (!isNaN(parsed)) {
     const d = new Date(date);
-    d.setHours(parsed.getHours(), parsed.getMinutes(), parsed.getSeconds(), 0);
+
+    d.setHours(
+      parsed.getHours(),
+      parsed.getMinutes(),
+      parsed.getSeconds(),
+      0
+    );
+
     return d;
   }
 
@@ -91,16 +124,41 @@ function isActive(value) {
 }
 
 function groupInfo(id) {
-  return EVENT.groups.find(g => g.id === id) || {
+  return EVENT.groups.find(g =>
+    g.id.toLowerCase() === String(id).trim().toLowerCase()
+  ) || {
     id,
-    name: id || "Unknown group",
+    name: id,
     level: "",
     color: "#a68bd7"
   };
 }
 
+function sessionIncludesGroup(session, group) {
+  const groups = session.group
+    .split(",")
+    .map(g => g.trim().toLowerCase());
+
+  return groups.includes(group.toLowerCase()) ||
+    groups.includes("all");
+}
+
+function sessionGroupLabel(session) {
+  if (session.group.trim().toUpperCase() === "ALL") {
+    return "ALL GROUPS";
+  }
+
+  return session.group
+    .split(",")
+    .map(g => g.trim())
+    .filter(Boolean)
+    .map(g => g.toUpperCase())
+    .join(" + ");
+}
+
 function formatTime(date) {
   if (!date) return "—";
+
   return date.toLocaleTimeString([], {
     hour: "numeric",
     minute: "2-digit"
@@ -109,6 +167,7 @@ function formatTime(date) {
 
 function formatDate(date) {
   if (!date) return "Event schedule";
+
   return date.toLocaleDateString([], {
     weekday: "short",
     month: "short",
@@ -118,44 +177,75 @@ function formatDate(date) {
 
 function processData(data) {
   if (!data || !data.success) {
-    throw new Error(data && data.error ? data.error : "Invalid server response");
+    throw new Error(
+      data && data.error
+        ? data.error
+        : "Invalid server response"
+    );
   }
 
   const settings = data.settings || {};
 
   EVENT.name = settings["Event Name"] || "Auto Paradise";
-  EVENT.track = settings["Event Location"] || "Track location to be confirmed";
+
+  EVENT.track = settings["Event Location"] ||
+    "Track location to be confirmed";
 
   const groups = (data.runGroups || [])
     .filter(row => isActive(row.Active))
-    .sort((a, b) => Number(a["Display Order"] || 999) - Number(b["Display Order"] || 999));
+    .sort((a, b) =>
+      Number(a["Display Order"] || 999) -
+      Number(b["Display Order"] || 999)
+    );
 
-  EVENT.groups = groups.map((row, index) => ({
-    id: String(row["Run Group"]).trim(),
-    name: String(row["Run Group"]).trim(),
-    level: "",
-    color: GROUP_COLORS[index % GROUP_COLORS.length]
-  }));
+  EVENT.groups = groups.map(row => {
+    const name = String(row["Run Group"]).trim();
 
-  const sessions = (data.events || []).map((row, index) => {
-    const date = parseDate(row.Date);
-    const start = parseTime(row["Start Time"], date);
-    const end = parseTime(row["End Time"], date);
+    const colorKey = Object.keys(GROUP_COLORS).find(
+      key => key.toLowerCase() === name.toLowerCase()
+    );
 
     return {
-      id: index + 1,
-      date,
-      start,
-      end,
-      group: String(row["Run Group"] || "").trim(),
-      title: String(row.Description || row["Session Type"] || "Session"),
-      type: String(row["Session Type"] || "Track session"),
-      status: String(row.Status || "")
+      id: name,
+      name: name,
+      level: "",
+      color: GROUP_COLORS[colorKey] || "#a68bd7"
     };
-  }).filter(s => s.date && s.start && s.end &&
-    (!s.status || s.status.toLowerCase() !== "cancelled"));
+  });
 
-  EVENT.sessions = sessions.sort((a, b) => a.start - b.start);
+  EVENT.sessions = (data.events || [])
+    .map((row, index) => {
+      const date = parseDate(row.Date);
+
+      const start = parseTime(row["Start Time"], date);
+      const end = parseTime(row["End Time"], date);
+
+      return {
+        id: index + 1,
+        date,
+        start,
+        end,
+        group: String(row["Run Group"] || "").trim(),
+        title: String(
+          row.Description ||
+          row["Session Type"] ||
+          "Session"
+        ),
+        type: String(
+          row["Session Type"] || "Track session"
+        ),
+        status: String(row.Status || "")
+      };
+    })
+    .filter(s =>
+      s.date &&
+      s.start &&
+      s.end &&
+      s.group &&
+      (!s.status ||
+        s.status.toLowerCase() !== "cancelled")
+    )
+    .sort((a, b) => a.start - b.start);
 
   EVENT.announcements = (data.announcements || [])
     .filter(row => isActive(row.Active));
@@ -164,13 +254,23 @@ function processData(data) {
   const endDate = parseDate(settings["Event End Date"]);
 
   EVENT.date = startDate
-    ? (endDate && endDate.toDateString() !== startDate.toDateString()
-      ? formatDate(startDate) + " – " + formatDate(endDate)
-      : formatDate(startDate))
-    : (sessions.length ? formatDate(sessions[0].date) : "Schedule coming soon");
+    ? (
+        endDate &&
+        endDate.toDateString() !== startDate.toDateString()
+          ? formatDate(startDate) + " – " + formatDate(endDate)
+          : formatDate(startDate)
+      )
+    : (
+        EVENT.sessions.length
+          ? formatDate(EVENT.sessions[0].date)
+          : "Schedule coming soon"
+      );
 
   if (!EVENT.groups.some(g => g.id === selectedGroup)) {
-    selectedGroup = EVENT.groups.length ? EVENT.groups[0].id : "";
+    selectedGroup = EVENT.groups.length
+      ? EVENT.groups[0].id
+      : "";
+
     localStorage.setItem("ap_run_group", selectedGroup);
   }
 
@@ -182,7 +282,7 @@ function getUpcoming(group) {
 
   return EVENT.sessions
     .filter(s =>
-      (s.group === group || s.group.toUpperCase() === "ALL") &&
+      sessionIncludesGroup(s, group) &&
       s.start > now
     )
     .sort((a, b) => a.start - b.start)[0] || null;
@@ -196,32 +296,68 @@ function renderHeader() {
 
 function renderGroup() {
   const g = groupInfo(selectedGroup);
-  $("selectedGroupName").textContent = g.name || "Select a group";
-  $("selectedGroupLevel").textContent = g.level || "Your run group";
+
+  $("selectedGroupName").textContent =
+    g.name || "Select a group";
+
+  $("selectedGroupLevel").textContent =
+    g.level || "Your run group";
 }
 
 function renderSchedule() {
   const relevant = EVENT.sessions.filter(s =>
-    s.group === selectedGroup || s.group.toUpperCase() === "ALL"
+    sessionIncludesGroup(s, selectedGroup)
   );
 
   $("schedulePreview").innerHTML = relevant.map(s => {
-    const all = s.group.toUpperCase() === "ALL";
-    const g = all ? {
-      color: "#a68bd7",
-      name: "ALL GROUPS"
-    } : groupInfo(s.group);
+    const names = s.group.trim().toUpperCase() === "ALL"
+      ? ["ALL"]
+      : s.group.split(",")
+          .map(g => g.trim())
+          .filter(Boolean);
 
-    return `<div class="schedule-row" style="--group-color:${g.color}">
-      <div class="schedule-time">${formatTime(s.start)}</div>
-      <div class="schedule-bar"></div>
-      <div>
-        <div class="schedule-title">${escapeHTML(s.title)}</div>
-        <div class="schedule-sub">${escapeHTML(s.type)} · ${formatTime(s.start)}–${formatTime(s.end)}</div>
+    const colors = names.map(name =>
+      name === "ALL"
+        ? "#a68bd7"
+        : groupInfo(name).color
+    );
+
+    const chips = names.map((name, index) => `
+      <span class="group-chip"
+        style="background:${colors[index]};color:#111">
+        ${escapeHTML(name.toUpperCase())}
+      </span>
+    `).join(" ");
+
+    return `
+      <div class="schedule-row"
+        style="--group-color:${colors[0]}">
+
+        <div class="schedule-time">
+          ${formatTime(s.start)}
+        </div>
+
+        <div class="schedule-bar"></div>
+
+        <div>
+          <div class="schedule-title">
+            ${escapeHTML(s.title)}
+          </div>
+
+          <div class="schedule-sub">
+            ${escapeHTML(s.type)} ·
+            ${formatTime(s.start)}–${formatTime(s.end)}
+          </div>
+        </div>
+
+        <div>${chips}</div>
+
       </div>
-      <div class="group-chip">${all ? "ALL" : escapeHTML(g.name.toUpperCase())}</div>
+    `;
+  }).join("") ||
+    `<div class="notice-card">
+      <p>No sessions are currently listed for this group.</p>
     </div>`;
-  }).join("") || `<div class="notice-card"><p>No sessions are currently listed for this group.</p></div>`;
 }
 
 function escapeHTML(value) {
@@ -238,58 +374,99 @@ function renderCountdown() {
   const next = getUpcoming(selectedGroup);
 
   if (!next) {
-    $("nextSessionTitle").textContent = EVENT.sessions.length
-      ? "No upcoming sessions"
-      : "Schedule coming soon";
+    $("nextSessionTitle").textContent =
+      EVENT.sessions.length
+        ? "No upcoming sessions"
+        : "Schedule coming soon";
+
     $("countdown").textContent = "--:--:--";
-    $("countdownCaption").textContent = EVENT.sessions.length
-      ? "SCHEDULE COMPLETE"
-      : "WAITING FOR SCHEDULE";
+
+    $("countdownCaption").textContent =
+      EVENT.sessions.length
+        ? "SCHEDULE COMPLETE"
+        : "WAITING FOR SCHEDULE";
+
     $("nextSessionTime").textContent = "—";
     $("nextSessionDuration").textContent = "—";
     $("sessionStatus").textContent = "—";
     $("progressFill").style.width = "0%";
+
     return;
   }
 
   const ms = Math.max(0, next.start - new Date());
+
   const totalSeconds = Math.floor(ms / 1000);
-  const hh = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
-  const mm = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
-  const ss = String(totalSeconds % 60).padStart(2, "0");
+
+  const hh = String(
+    Math.floor(totalSeconds / 3600)
+  ).padStart(2, "0");
+
+  const mm = String(
+    Math.floor((totalSeconds % 3600) / 60)
+  ).padStart(2, "0");
+
+  const ss = String(
+    totalSeconds % 60
+  ).padStart(2, "0");
 
   $("nextSessionTitle").textContent =
-    `${next.group.toUpperCase() === "ALL" ? "All groups" : groupInfo(next.group).name} • ${next.title}`;
+    `${sessionGroupLabel(next)} • ${next.title}`;
 
   $("countdown").textContent = `${hh}:${mm}:${ss}`;
-  $("countdownCaption").textContent = "UNTIL YOUR SESSION";
-  $("nextSessionTime").textContent = formatTime(next.start);
 
-  const duration = Math.round((next.end - next.start) / 60000);
-  $("nextSessionDuration").textContent = `${duration} MIN`;
+  $("countdownCaption").textContent =
+    "UNTIL YOUR SESSION";
+
+  $("nextSessionTime").textContent =
+    formatTime(next.start);
+
+  const duration = Math.round(
+    (next.end - next.start) / 60000
+  );
+
+  $("nextSessionDuration").textContent =
+    `${duration} MIN`;
+
   $("sessionStatus").textContent = "UP NEXT";
+
   $("progressFill").style.width =
-    `${Math.min(100, Math.max(0, (1 - ms / (2 * 60 * 60 * 1000)) * 100))}%`;
+    `${Math.min(
+      100,
+      Math.max(0, (1 - ms / (2 * 60 * 60 * 1000)) * 100)
+    )}%`;
 }
 
 function openGroupModal() {
   pendingGroup = selectedGroup;
 
   $("groupChoices").innerHTML = EVENT.groups.map(g => `
-    <button class="group-choice ${g.id === pendingGroup ? "selected" : ""}" data-group="${escapeHTML(g.id)}">
+    <button class="group-choice
+      ${g.id === pendingGroup ? "selected" : ""}"
+      data-group="${escapeHTML(g.id)}">
+
       <strong>${escapeHTML(g.name)}</strong>
       <span>${escapeHTML(g.level)}</span>
+
     </button>
   `).join("");
 
-  $("groupChoices").querySelectorAll("button").forEach(btn => {
-    btn.addEventListener("click", () => {
-      pendingGroup = btn.dataset.group;
-      $("groupChoices").querySelectorAll("button").forEach(b =>
-        b.classList.toggle("selected", b.dataset.group === pendingGroup)
-      );
+  $("groupChoices")
+    .querySelectorAll("button")
+    .forEach(btn => {
+      btn.addEventListener("click", () => {
+        pendingGroup = btn.dataset.group;
+
+        $("groupChoices")
+          .querySelectorAll("button")
+          .forEach(b =>
+            b.classList.toggle(
+              "selected",
+              b.dataset.group === pendingGroup
+            )
+          );
+      });
     });
-  });
 
   $("groupModal").classList.remove("hidden");
 }
@@ -301,7 +478,11 @@ function closeGroupModal() {
 function showToast(message) {
   $("toast").textContent = message;
   $("toast").classList.add("show");
-  setTimeout(() => $("toast").classList.remove("show"), 2200);
+
+  setTimeout(
+    () => $("toast").classList.remove("show"),
+    2200
+  );
 }
 
 function showView(view) {
@@ -318,15 +499,20 @@ function showView(view) {
       behavior: "smooth",
       block: "start"
     });
+
     showToast("Showing your group's schedule");
   } else {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
   }
 }
 
 async function loadSchedule(showMessage = false) {
   try {
     const data = await apiRequest("all");
+
     processData(data);
 
     renderHeader();
@@ -334,10 +520,16 @@ async function loadSchedule(showMessage = false) {
     renderSchedule();
     renderCountdown();
 
-    if (showMessage) showToast("Schedule updated");
+    if (showMessage) {
+      showToast("Schedule updated");
+    }
+
   } catch (error) {
     console.error("Schedule loading error:", error);
-    if (showMessage) showToast("Could not refresh schedule");
+
+    if (showMessage) {
+      showToast("Could not refresh schedule");
+    }
   }
 }
 
@@ -350,10 +542,21 @@ function init() {
   loadSchedule(true);
 
   countdownTimer = setInterval(renderCountdown, 1000);
-  refreshTimer = setInterval(() => loadSchedule(false), 60000);
 
-  $("changeGroupButton").addEventListener("click", openGroupModal);
-  $("closeModal").addEventListener("click", closeGroupModal);
+  refreshTimer = setInterval(
+    () => loadSchedule(false),
+    60000
+  );
+
+  $("changeGroupButton").addEventListener(
+    "click",
+    openGroupModal
+  );
+
+  $("closeModal").addEventListener(
+    "click",
+    closeGroupModal
+  );
 
   $("saveGroupButton").addEventListener("click", () => {
     if (!pendingGroup) {
@@ -362,20 +565,33 @@ function init() {
     }
 
     selectedGroup = pendingGroup;
-    localStorage.setItem("ap_run_group", selectedGroup);
+
+    localStorage.setItem(
+      "ap_run_group",
+      selectedGroup
+    );
 
     renderGroup();
     renderSchedule();
     renderCountdown();
+
     closeGroupModal();
 
-    showToast(`${groupInfo(selectedGroup).name} saved on this phone`);
+    showToast(
+      `${groupInfo(selectedGroup).name} saved on this phone`
+    );
   });
 
-  $("viewScheduleButton").addEventListener("click", () => showView("schedule"));
+  $("viewScheduleButton").addEventListener(
+    "click",
+    () => showView("schedule")
+  );
 
   document.querySelectorAll(".nav-item").forEach(b =>
-    b.addEventListener("click", () => showView(b.dataset.view))
+    b.addEventListener(
+      "click",
+      () => showView(b.dataset.view)
+    )
   );
 }
 
