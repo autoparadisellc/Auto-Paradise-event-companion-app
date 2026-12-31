@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "auto-paradise-poc-v6";
+const CACHE_NAME = "auto-paradise-poc-v7";
 
 const ASSETS = [
   "./",
@@ -36,13 +36,20 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(event.request.url);
 
-  // Let Google Apps Script and all other external requests
-  // go directly to the browser.
+  // External requests, including Google Apps Script, bypass this cache.
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      return cached || fetch(event.request);
-    })
+    fetch(event.request)
+      .then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => {
+            cache.put(event.request, copy);
+          });
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
