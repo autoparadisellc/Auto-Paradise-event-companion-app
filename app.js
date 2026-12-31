@@ -1,5 +1,5 @@
 
-const API_URL = "https://script.google.com/macros/s/AKfycbwZtKYooTuZ7n_1NE3SOBDCnrIINkadIVwiSOROtoeW_FzUKkWZXr4T7jCW7lxWyXZ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwZtKYooTuZ7n_1NE3SOBNDCnrIINkadIVwiSOROtoeW_FzUKkWZXr4T7jCW7lxWyXZ/exec";
 
 const GROUP_COLORS = {
   Green: "#22c55e",
