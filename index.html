@@ -13,8 +13,10 @@
   <link rel="stylesheet" href="styles.css">
   <title>Auto Paradise | Track Companion</title>
 </head>
+
 <body>
   <div class="app-shell">
+
     <header class="topbar">
       <div class="brand-lockup">
         <div class="brand-mark">AP<span>+</span></div>
@@ -23,77 +25,226 @@
           <div class="brand-name">AUTO <b>PARADISE</b></div>
         </div>
       </div>
-      <div class="live-pill"><span class="pulse"></span> EVENT MODE</div>
+
+      <div class="live-pill">
+        <span class="pulse"></span> EVENT MODE
+      </div>
     </header>
 
     <main>
-      <section class="event-heading">
-        <div class="eyebrow">YOUR EVENT</div>
-        <h1 id="eventName">Auto Paradise Track Day</h1>
-        <div class="event-meta"><span id="trackName">Track location</span><span class="meta-dot">•</span><span id="eventDate">Event date</span></div>
-      </section>
 
-      <section class="group-panel">
-        <div>
-          <div class="eyebrow">YOUR RUN GROUP</div>
-          <div class="group-name" id="selectedGroupName">Group B</div>
-          <div class="group-level" id="selectedGroupLevel">Intermediate</div>
-        </div>
-        <button class="outline-button" id="changeGroupButton">CHANGE GROUP</button>
-      </section>
+      <!-- HOME / EVENT DAY SELECTION -->
 
-      <section class="countdown-card">
-        <div class="countdown-top">
-          <div>
-            <div class="eyebrow">NEXT SESSION</div>
-            <h2 id="nextSessionTitle">Group B • Session 1</h2>
+      <section id="homeView">
+
+        <section class="event-heading">
+          <div class="eyebrow">WELCOME TO</div>
+          <h1 id="homeEventName">AUTO PARADISE</h1>
+          <div class="event-meta">
+            <span id="homeEventLocation"></span>
+            <span id="homeEventDate"></span>
           </div>
-          <div class="status-tag" id="sessionStatus">UP NEXT</div>
+        </section>
+
+        <section class="section-heading">
+          <div>
+            <div class="eyebrow">EVENT SCHEDULE</div>
+            <h2>Select your day</h2>
+          </div>
+        </section>
+
+        <div id="eventDayChoices" class="event-day-choices">
+          <div class="notice-card">
+            <p>Loading event days...</p>
+          </div>
         </div>
-        <div class="countdown" id="countdown">--:--:--</div>
-        <div class="countdown-caption" id="countdownCaption">UNTIL YOUR SESSION</div>
-        <div class="countdown-bottom">
-          <div><span class="small-label">START TIME</span><strong id="nextSessionTime">9:00 AM</strong></div>
-          <div class="countdown-divider"></div>
-          <div><span class="small-label">DURATION</span><strong id="nextSessionDuration">20 MIN</strong></div>
-        </div>
-        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+        <section class="notice-card home-info-card">
+          <div class="notice-icon">i</div>
+          <div>
+            <div class="eyebrow">EVENT INFORMATION</div>
+            <p id="homeEventInformation">
+              Select an event day above to view the schedule, session
+              countdowns, and information for your run group.
+            </p>
+          </div>
+        </section>
+
+        <!-- FAQ CONTENT CAN BE ADDED HERE LATER -->
+
+        <section class="home-faq">
+          <div class="eyebrow">NEED TO KNOW</div>
+          <h2>Event information & FAQs</h2>
+          <p>
+            Important event information, frequently asked questions,
+            and driver instructions will be available here.
+          </p>
+        </section>
+
       </section>
 
-      <section class="section-heading">
-        <div><div class="eyebrow">ON TRACK TODAY</div><h2>Today's schedule</h2></div>
-        <button class="text-button" id="viewScheduleButton">FULL SCHEDULE ↗</button>
-      </section>
-      <div class="schedule-preview" id="schedulePreview"></div>
 
-      <section class="notice-card">
-        <div class="notice-icon">!</div>
-        <div><div class="eyebrow">EVENT INFORMATION</div><p>This is a prototype schedule. Session times and event details are sample data and will be replaced with your event information.</p></div>
+      <!-- DAILY DASHBOARD -->
+
+      <section id="dashboardView" class="hidden">
+
+        <button class="text-button back-to-home" id="backToHomeButton">
+          ← ALL EVENT DAYS
+        </button>
+
+        <section class="event-heading">
+          <div class="eyebrow">YOUR EVENT</div>
+          <h1 id="eventName">Auto Paradise Track Day</h1>
+          <div class="event-meta">
+            <span id="trackName"></span>
+            <span class="meta-dot" id="trackDateDot">•</span>
+            <span id="eventDate">Event date</span>
+          </div>
+        </section>
+
+        <section class="group-panel">
+          <div>
+            <div class="eyebrow">YOUR RUN GROUP</div>
+            <div class="group-name" id="selectedGroupName">Group B</div>
+            <div class="group-level" id="selectedGroupLevel">
+              Your run group
+            </div>
+          </div>
+
+          <button class="outline-button" id="changeGroupButton">
+            CHANGE GROUP
+          </button>
+        </section>
+
+        <section class="countdown-card">
+          <div class="countdown-top">
+            <div>
+              <div class="eyebrow" id="countdownHeading">
+                NEXT SESSION
+              </div>
+              <h2 id="nextSessionTitle">Schedule loading...</h2>
+            </div>
+
+            <div class="status-tag" id="sessionStatus">
+              UP NEXT
+            </div>
+          </div>
+
+          <div class="countdown" id="countdown">--:--:--</div>
+
+          <div class="countdown-caption" id="countdownCaption">
+            UNTIL YOUR SESSION
+          </div>
+
+          <div class="countdown-bottom">
+            <div>
+              <span class="small-label" id="nextSessionTimeLabel">
+                START TIME
+              </span>
+              <strong id="nextSessionTime">—</strong>
+            </div>
+
+            <div class="countdown-divider"></div>
+
+            <div>
+              <span class="small-label" id="nextSessionDurationLabel">
+                DURATION
+              </span>
+              <strong id="nextSessionDuration">—</strong>
+            </div>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </section>
+
+        <section class="section-heading">
+          <div>
+            <div class="eyebrow">ON TRACK TODAY</div>
+            <h2 id="dailyScheduleHeading">Today's schedule</h2>
+          </div>
+
+          <button class="text-button" id="viewScheduleButton">
+            FULL SCHEDULE ↗
+          </button>
+        </section>
+
+        <div class="schedule-preview" id="schedulePreview"></div>
+
+        <section class="notice-card">
+          <div class="notice-icon">!</div>
+          <div>
+            <div class="eyebrow">EVENT INFORMATION</div>
+            <p>
+              Check this schedule for updates throughout the event.
+              Session times and announcements may change.
+            </p>
+          </div>
+        </section>
+
       </section>
+
     </main>
 
-    <nav class="bottom-nav">
-      <button class="nav-item active" data-view="home"><span class="nav-icon">⌂</span>HOME</button>
-      <button class="nav-item" data-view="schedule"><span class="nav-icon">▤</span>SCHEDULE</button>
-      <button class="nav-item" data-view="group"><span class="nav-icon">◎</span>MY GROUP</button>
+    <nav class="bottom-nav hidden" id="dashboardNav">
+      <button class="nav-item active" data-view="home">
+        <span class="nav-icon">⌂</span>HOME
+      </button>
+
+      <button class="nav-item" data-view="schedule">
+        <span class="nav-icon">▤</span>SCHEDULE
+      </button>
+
+      <button class="nav-item" data-view="group">
+        <span class="nav-icon">◎</span>MY GROUP
+      </button>
     </nav>
+
   </div>
+
+
+  <!-- RUN GROUP SELECTION MODAL -->
 
   <div class="modal-backdrop hidden" id="groupModal">
     <div class="modal">
-      <div class="modal-header"><div><div class="eyebrow">PERSONALIZE YOUR DAY</div><h2>Select your run group</h2></div><button class="close-button" id="closeModal" aria-label="Close">×</button></div>
-      <p class="modal-copy">Your selection is saved on this phone and remembered when you return.</p>
+
+      <div class="modal-header">
+        <div>
+          <div class="eyebrow">PERSONALIZE YOUR DAY</div>
+          <h2>Select your run group</h2>
+        </div>
+
+        <button class="close-button" id="closeModal" aria-label="Close">
+          ×
+        </button>
+      </div>
+
+      <p class="modal-copy">
+        Your selection is saved on this phone and remembered when you return.
+      </p>
+
       <div id="groupChoices" class="group-choices"></div>
-      <button class="primary-button" id="saveGroupButton">SAVE MY GROUP</button>
+
+      <button class="primary-button" id="saveGroupButton">
+        SAVE MY GROUP
+      </button>
+
     </div>
   </div>
 
   <div class="toast" id="toast"></div>
+
   <script src="app.js"></script>
+
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(console.error));
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+          .catch(console.error);
+      });
     }
   </script>
+
 </body>
 </html>
