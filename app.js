@@ -415,8 +415,7 @@ function renderGroup() {
   $("selectedGroupName").textContent =
     g.name || "Select a group";
 
-  $("selectedGroupLevel").textContent =
-  g.level || "";
+  $("selectedGroupLevel").textContent = "";
 }
 
 function renderSchedule() {
