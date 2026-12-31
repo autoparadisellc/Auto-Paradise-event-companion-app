@@ -76,13 +76,16 @@ function parseDate(value) {
   return isNaN(d) ? null : d;
 }
 
+
 function parseTime(value, date) {
   if (!value || !date) return null;
 
   const text = String(value);
 
+  // Extract the clock time directly from the
+  // Google Sheets timestamp without UTC conversion.
   const match = text.match(
-    /(\d{1,2}):(\d{2})(?::(\d{2}))?/
+    /T(\d{2}):(\d{2})(?::(\d{2}))?/
   );
 
   if (match) {
@@ -98,23 +101,29 @@ function parseTime(value, date) {
     return d;
   }
 
-  const parsed = new Date(value);
+  // Handle simple time values such as 11:00 or 11:00 AM.
+  const simpleMatch = text.match(
+    /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i
+  );
 
-  if (!isNaN(parsed)) {
+  if (simpleMatch) {
+    let hours = Number(simpleMatch[1]);
+    const minutes = Number(simpleMatch[2]);
+    const seconds = Number(simpleMatch[3] || 0);
+    const meridiem = (simpleMatch[4] || "").toUpperCase();
+
+    if (meridiem === "PM" && hours !== 12) hours += 12;
+    if (meridiem === "AM" && hours === 12) hours = 0;
+
     const d = new Date(date);
-
-    d.setHours(
-      parsed.getHours(),
-      parsed.getMinutes(),
-      parsed.getSeconds(),
-      0
-    );
+    d.setHours(hours, minutes, seconds, 0);
 
     return d;
   }
 
   return null;
 }
+
 
 function isActive(value) {
   return value === true ||
