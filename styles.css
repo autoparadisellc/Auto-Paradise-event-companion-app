@@ -128,3 +128,13 @@
     min-height: 155px;
   }
 }
+/* AUTO PARADISE WORDMARK */
+.brand-logo {
+  display: block;
+  width: 210px;
+  max-width: 65vw;
+  height: auto;
+  max-height: 58px;
+  object-fit: contain;
+  object-position: left center;
+}
