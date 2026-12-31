@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "auto-paradise-poc-v5";
+const CACHE_NAME = "auto-paradise-poc-v6";
 
 const ASSETS = [
   "./",
